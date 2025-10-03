@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Secret Letter 💌</title>
+<style>
+body {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+  font-family: "Segoe UI", sans-serif;
+  background: black;
+  overflow: hidden;
+  flex-direction: column;
+  color: white;
+}
+canvas {
+  position: fixed;
+  top:0;
+  left:0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.envelope {
+  width: 220px;
+  height: 130px;
+  background: #ff7aa2;
+  position: relative;
+  cursor: pointer;
+  box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+  border-radius: 8px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-weight: bold;
+  color: white;
+  transition: transform 0.3s ease;
+}
+.envelope:hover { transform: scale(1.05); }
+.flap {
+  width: 0;
+  height: 0;
+  border-left: 110px solid transparent;
+  border-right: 110px solid transparent;
+  border-bottom: 65px solid #ff4f81;
+  position: absolute;
+  top: -65px;
+  left: 0;
+  transform-origin: top center;
+  transition: transform 0.6s ease;
+}
+.flap.open { transform: rotateX(180deg); }
+.letter {
+  display: none;
+  width: 350px;
+  min-height: 280px;
+  background: white;
+  color: black;
+  padding: 25px;
+  border-radius: 12px;
+  text-align: center;
+  box-shadow: 0 4px 25px rgba(0,0,0,0.7);
+  margin-top: 20px;
+  position: relative;
+}
+.message {
+  opacity: 0;
+  font-size: 18px;
+  margin: 15px 0;
+  transition: opacity 0.6s, transform 0.6s;
+  transform: translateY(20px);
+}
+.message.visible { opacity: 1; transform: translateY(0); }
+.signature { margin-top: 25px; font-style: italic; font-weight: bold; color: #ff4f81; }
+.turtle-message { margin-top: 15px; font-size: 20px; color: #ff4f81; }
+</style>
+</head>
+<body>
+
+<canvas id="canvas"></canvas>
+
+<div class="envelope" id="envelope">
+  Click to Open the Letter
+  <div class="flap" id="flap"></div>
+</div>
+
+<div class="letter" id="letter">
+  <p class="message">🌟 Even if we're far apart, I always believe in you</p>
+  <p class="message">💪 You are stronger than you think</p>
+  <p class="message">💙 When you feel you can't, remember I am with you</p>
+  <p class="message">✨ Never forget how special you are 💖</p>
+  <p class="message">🌸 Each day is a new opportunity</p>
+  <p class="message">😄 Smile, because someone very special believes in you</p>
+  <p class="signature">With love, Julio 💖</p>
+  <p class="turtle-message">🐢 I love you Princess</p>
+</div>
+
+<audio id="bgMusic" src="romantic-music.mp3" loop></audio>
+
+<script>
+// --- PARTICLES & STARS ---
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+let particles = [], stars = [];
+for(let i=0;i<100;i++){ stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*1.5+0.5, alpha: Math.random() }); }
+function random(min,max){return Math.random()*(max-min)+min}
+function createFirework(x,y){
+  const colors = ['#ff4f81','#ff7aa2','#ffe8d6','#ffdb9b','#ffb347'];
+  for(let i=0;i<60;i++){
+    particles.push({x:x,y:y,vx: random(-4,4),vy: random(-6,-1),alpha:1,color: colors[Math.floor(random(0,colors.length))],size: random(2,4),gravity:0.05});
+  }
+}
+function createConfetti(msgElement){
+  const rect = msgElement.getBoundingClientRect();
+  const colors = ['#ff4f81','#ff7aa2','#ffe8d6','#ffdb9b','#ffb347'];
+  for(let i=0;i<25;i++){
+    particles.push({x: rect.left + rect.width/2,y: rect.top,vx: random(-2,2),vy: random(-5,0),alpha:1,color: colors[Math.floor(random(0,colors.length))],size: random(3,5),gravity:0.05});
+  }
+}
+function animateParticles(){
+  ctx.fillStyle = 'black';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  stars.forEach(s=>{
+    s.alpha += (Math.random()-0.5)*0.02;
+    if(s.alpha<0)s.alpha=0;
+    if(s.alpha>1)s.alpha=1;
+    ctx.fillStyle = `rgba(255,255,255,${s.alpha})`;
+    ctx.beginPath();
+    ctx.arc(s.x,s.y,s.r,0,Math.PI*2);
+    ctx.fill();
+  });
+  for(let i=particles.length-1;i>=0;i--){
+    let p = particles[i];
+    p.x+=p.vx; p.y+=p.vy; p.vy+=p.gravity; p.alpha-=0.02;
+    ctx.fillStyle=`rgba(${hexToRgb(p.color)},${p.alpha})`;
+    ctx.beginPath(); ctx.arc(p.x,p.y,p.size,0,Math.PI*2); ctx.fill();
+    if(p.alpha<=0) particles.splice(i,1);
+  }
+  requestAnimationFrame(animateParticles);
+}
+function hexToRgb(hex){if(hex[0]==="#")hex=hex.slice(1); let bigint=parseInt(hex,16); let r=(bigint>>16)&255; let g=(bigint>>8)&255; let b=bigint&255; return `${r},${g},${b}`;}
+animateParticles();
+
+// --- LETTER LOGIC ---
+const envelope = document.getElementById('envelope');
+const flap = document.getElementById('flap');
+const letter = document.getElementById('letter');
+const messages = letter.querySelectorAll('.message');
+const music = document.getElementById('bgMusic');
+
+envelope.addEventListener('click', ()=>{
+  flap.classList.add('open');
+  const rect = envelope.getBoundingClientRect();
+  const leftX = rect.left - 50;
+  const rightX = rect.right + 50;
+  const centerY = rect.top + rect.height/2;
+
+  for(let i=0;i<3;i++){
+    setTimeout(()=> createFirework(leftX, centerY), i*300);
+    setTimeout(()=> createFirework(rightX, centerY), i*300);
+  }
+
+  music.play().catch(()=>{});
+
+  setTimeout(()=>{
+    envelope.style.display='none';
+    letter.style.display='block';
+    messages.forEach((msg,i)=>{
+      setTimeout(()=>{
+        msg.classList.add('visible');
+        createConfetti(msg);
+      }, i*1500);
+    });
+  }, 700);
+});
+</script>
+</body>
+</html>
